@@ -1,0 +1,622 @@
+[
+  {
+    "id": 1,
+    "title": "Uma tarefa imutável",
+    "topic": "Java 21",
+    "goal": "Crie TarefaResponse e retorne uma cópia concluída preservando ID e título.",
+    "start": "public record TarefaResponse(Long id, String titulo, boolean concluida) {\n    // Implemente concluir()\n}",
+    "solution": "public record TarefaResponse(Long id, String titulo, boolean concluida) {\n    public TarefaResponse concluir() {\n        // A instância original permanece pendente.\n        return new TarefaResponse(id, titulo, true);\n    }\n}",
+    "checks": [
+      "Crie uma tarefa pendente e chame concluir().",
+      "Original continua false e retorno contém true.",
+      "ID e título são preservados."
+    ],
+    "review": "Records geram acessores, equals, hashCode e toString. Guarde o retorno de concluir().",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": "Uma dataclass(frozen=True) representa uma ideia semelhante. No record, use tarefa.titulo()."
+  },
+  {
+    "id": 2,
+    "title": "Título sempre válido",
+    "topic": "Java 21",
+    "goal": "No construtor compacto, rejeite título nulo ou em branco, limpe espaços e limite a 100 caracteres.",
+    "start": "public TarefaResponse {\n    // Valide e normalize titulo.\n}",
+    "solution": "public TarefaResponse {\n    if (titulo == null || titulo.isBlank()) {\n        throw new IllegalArgumentException(\"Título obrigatório\");\n    }\n    titulo = titulo.strip(); // Limpa antes de medir.\n    if (titulo.length() > 100) {\n        throw new IllegalArgumentException(\"Máximo de 100 caracteres\");\n    }\n}",
+    "checks": [
+      "null, vazio e espaços lançam IllegalArgumentException.",
+      "100 caracteres são aceitos e 101 rejeitados.",
+      "\"  Java  \" é armazenado como \"Java\"."
+    ],
+    "review": "O nome é length(). O curto-circuito de || protege a chamada isBlank().",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 3,
+    "title": "Dependência pelo construtor",
+    "topic": "Java 21",
+    "goal": "Receba LongSupplier no construtor e use a dependência para criar tarefas pendentes.",
+    "start": "import java.util.Objects;\nimport java.util.function.LongSupplier;\n\nclass TarefaService {\n    // Campo final, construtor e criar(String titulo).\n}",
+    "solution": "import java.util.Objects;\nimport java.util.function.LongSupplier;\n\nclass TarefaService {\n    private final LongSupplier geradorId;\n    TarefaService(LongSupplier geradorId) {\n        this.geradorId = Objects.requireNonNull(geradorId);\n    }\n    public TarefaResponse criar(String titulo) {\n        // A dependência define como o ID é gerado.\n        return new TarefaResponse(geradorId.getAsLong(), titulo, false);\n    }\n}",
+    "checks": [
+      "new TarefaService(() -> 42L).criar(\"Java\").id() retorna 42L.",
+      "Dependência null é rejeitada.",
+      "A tarefa nasce pendente."
+    ],
+    "review": "final impede reatribuir a referência. Injeção permite controlar o comportamento em testes.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": "Receber uma função no __init__ e armazená-la em self tem a mesma finalidade."
+  },
+  {
+    "id": 4,
+    "title": "Seu primeiro GET",
+    "topic": "APIs REST",
+    "goal": "Exponha GET /tarefas/exemplo devolvendo uma tarefa em JSON. Use a base Maven da aba Preparação.",
+    "start": "package com.pedro.tarefas.controller;\nimport com.pedro.tarefas.dto.TarefaResponse;\nimport org.springframework.web.bind.annotation.*;\n\n// Adicione as anotações.\npublic class TarefaController {\n    public TarefaResponse exemplo() {\n        throw new UnsupportedOperationException();\n    }\n}",
+    "solution": "package com.pedro.tarefas.controller;\nimport com.pedro.tarefas.dto.TarefaResponse;\nimport org.springframework.web.bind.annotation.*;\n\n@RestController\n@RequestMapping(\"/tarefas\")\npublic class TarefaController {\n    @GetMapping(\"/exemplo\")\n    public TarefaResponse exemplo() {\n        // 1L corresponde ao componente Long.\n        return new TarefaResponse(1L, \"Estudar Spring Boot\", false);\n    }\n}",
+    "checks": [
+      "mvn spring-boot:run inicia a aplicação.",
+      "curl.exe -i http://localhost:8080/tarefas/exemplo retorna 200.",
+      "JSON tem id 1, título e concluida false."
+    ],
+    "review": "Use aspas duplas e o literal 1L para Long.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 5,
+    "title": "Busque pelo ID",
+    "topic": "APIs REST",
+    "goal": "Adicione GET /tarefas/{id}, com 200 para encontrado e 404 para ausente. Use um Map com os IDs 1 e 2.",
+    "start": "import java.util.Map;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.web.bind.annotation.*;\n\n// Dentro de TarefaController:\nprivate final Map<Long,TarefaResponse> tarefas = Map.of(\n    1L, new TarefaResponse(1L,\"Java\",false),\n    2L, new TarefaResponse(2L,\"Spring\",true));\n\n@GetMapping(\"/{id}\")\npublic ResponseEntity<TarefaResponse> buscar(@PathVariable(\"id\") Long id) {\n    // Consulte tarefas.\n    throw new UnsupportedOperationException();\n}",
+    "solution": "@GetMapping(\"/{id}\")\npublic ResponseEntity<TarefaResponse> buscar(@PathVariable(\"id\") Long id) {\n    TarefaResponse tarefa = tarefas.get(id);\n    if (tarefa == null) { // Verifique o resultado da busca.\n        return ResponseEntity.notFound().build();\n    }\n    return ResponseEntity.ok(tarefa);\n}",
+    "checks": [
+      "GET /tarefas/1 retorna 200.",
+      "GET /tarefas/999 retorna 404.",
+      "GET /tarefas/abc retorna 400."
+    ],
+    "review": "id vem da URL. Quem pode estar ausente após a busca é tarefa.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 6,
+    "title": "Cadastre com POST",
+    "topic": "APIs REST",
+    "goal": "Receba CriarTarefaRequest e devolva 201, Location e a tarefa criada. Use o serviço em memória da preparação.",
+    "start": "// dto/CriarTarefaRequest.java\npackage com.pedro.tarefas.dto;\npublic record CriarTarefaRequest(String titulo) {}\n\n// Em TarefaController (service recebido no construtor):\n@PostMapping\npublic ResponseEntity<TarefaResponse> criar(@RequestBody CriarTarefaRequest request) {\n    throw new UnsupportedOperationException();\n}",
+    "solution": "import java.net.URI;\nimport com.pedro.tarefas.dto.CriarTarefaRequest;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.http.ResponseEntity;\n\n// Método dentro do controller com TarefaService service injetado.\n@PostMapping\npublic ResponseEntity<TarefaResponse> criar(@RequestBody CriarTarefaRequest request) {\n    TarefaResponse tarefa = service.criar(request.titulo());\n    // Location aponta para a consulta do novo recurso.\n    return ResponseEntity.created(URI.create(\"/tarefas/\" + tarefa.id()))\n            .body(tarefa);\n}",
+    "checks": [
+      "POST /tarefas com {\"titulo\":\"Praticar POST\"} retorna 201.",
+      "Location permite consultar a tarefa por GET.",
+      "Dois cadastros recebem IDs distintos."
+    ],
+    "review": "@RequestBody converte JSON para o DTO. 201 comunica criação do recurso.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 7,
+    "title": "Liste e filtre tarefas",
+    "topic": "APIs REST",
+    "goal": "Liste todas as tarefas ou filtre por concluida=true/false, em ordem crescente de ID.",
+    "start": "// Em TarefaService, sobre o ConcurrentMap tarefas:\npublic List<TarefaResponse> listar(Boolean concluida) {\n    throw new UnsupportedOperationException();\n}\n// Adicione um @GetMapping sem caminho no controller.",
+    "solution": "import java.util.Comparator;\nimport java.util.List;\n\n// TarefaService\npublic List<TarefaResponse> listar(Boolean concluida) {\n    return tarefas.values().stream()\n        .filter(t -> concluida == null || t.concluida() == concluida)\n        .sorted(Comparator.comparing(TarefaResponse::id))\n        .toList();\n}\n\n// TarefaController; imports List, RequestParam e GetMapping.\n@GetMapping\npublic List<TarefaResponse> listar(\n    @RequestParam(name=\"concluida\", required=false) Boolean concluida) {\n    return service.listar(concluida);\n}",
+    "checks": [
+      "GET /tarefas retorna um array ordenado por ID.",
+      "GET /tarefas?concluida=true contém apenas concluídas.",
+      "Sem resultados retorna 200 com []."
+    ],
+    "review": "Boolean aceita null para representar filtro ausente. O stream percorre n tarefas e a ordenação custa O(n log n).",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": "A filtragem lembra [t for t in tarefas if t.concluida == filtro]."
+  },
+  {
+    "id": 8,
+    "title": "Atualize uma tarefa",
+    "topic": "APIs REST",
+    "goal": "Implemente PUT /tarefas/{id} substituindo título e conclusão, preservando o ID.",
+    "start": "// Crie AtualizarTarefaRequest(String titulo, boolean concluida).\n// No serviço, implemente atualizar(id, titulo, concluida).\n// Use tarefas.computeIfPresent para atualizar atomicamente.",
+    "solution": "// dto/AtualizarTarefaRequest.java (pacote dto)\npublic record AtualizarTarefaRequest(String titulo, boolean concluida) {}\n\n// TarefaService; import java.util.Optional\npublic Optional<TarefaResponse> atualizar(Long id, String titulo, boolean concluida) {\n    return Optional.ofNullable(tarefas.computeIfPresent(id, (chave, anterior) ->\n        new TarefaResponse(chave, titulo, concluida)));\n}\n\n// Controller; imports PutMapping, PathVariable, RequestBody, DTO e ResponseEntity.\n@PutMapping(\"/{id}\")\npublic ResponseEntity<TarefaResponse> atualizar(@PathVariable(\"id\") Long id,\n        @RequestBody AtualizarTarefaRequest request) {\n    return ResponseEntity.of(service.atualizar(id, request.titulo(), request.concluida()));\n}",
+    "checks": [
+      "PUT /tarefas/1 com título e concluida true retorna 200.",
+      "GET confirma a mudança e preserva ID.",
+      "PUT para ID ausente retorna 404."
+    ],
+    "review": "computeIfPresent combina a busca e a troca por chave. O DTO atual é para substituição completa.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 9,
+    "title": "Exclua com DELETE",
+    "topic": "APIs REST",
+    "goal": "Exclua uma tarefa com 204 e retorne 404 quando o ID estiver ausente.",
+    "start": "// Serviço: implemente boolean excluir(Long id).\n// Controller: adicione @DeleteMapping(\"/{id}\").",
+    "solution": "// TarefaService\npublic boolean excluir(Long id) {\n    // Uma única operação remove e informa o resultado.\n    return tarefas.remove(id) != null;\n}\n\n// Controller; imports DeleteMapping, PathVariable, ResponseEntity.\n@DeleteMapping(\"/{id}\")\npublic ResponseEntity<Void> excluir(@PathVariable(\"id\") Long id) {\n    if (!service.excluir(id)) return ResponseEntity.notFound().build();\n    return ResponseEntity.noContent().build();\n}",
+    "checks": [
+      "DELETE /tarefas/1 retorna 204 sem corpo.",
+      "GET /tarefas/1 passa a retornar 404.",
+      "Repetir DELETE retorna 404."
+    ],
+    "review": "Idempotência diz respeito ao efeito final. A segunda exclusão pode responder com outro status.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 10,
+    "title": "Mapeie a entidade",
+    "topic": "JPA",
+    "goal": "Crie uma entidade JPA para tarefas e configure H2 em memória no perfil de estudo.",
+    "start": "// Adicione spring-boot-starter-data-jpa e H2 (runtime) no pom.\n// Crie entity/Tarefa.java com id, titulo e concluida.",
+    "solution": "package com.pedro.tarefas.entity;\nimport jakarta.persistence.*;\n\n@Entity\npublic class Tarefa {\n    @Id @GeneratedValue(strategy=GenerationType.IDENTITY)\n    private Long id;\n    @Column(nullable=false, length=100)\n    private String titulo;\n    private boolean concluida;\n    protected Tarefa() {} // Exigido pelo JPA.\n    public Tarefa(String titulo) { this.titulo = titulo; }\n    public Long getId() { return id; }\n    public String getTitulo() { return titulo; }\n    public boolean isConcluida() { return concluida; }\n    public void atualizar(String titulo, boolean concluida) {\n        this.titulo=titulo; this.concluida=concluida;\n    }\n}\n\n// application.properties do ambiente de estudo:\n// spring.datasource.url=jdbc:h2:mem:tarefas\n// spring.jpa.hibernate.ddl-auto=create-drop",
+    "checks": [
+      "mvn spring-boot:run inicia com H2.",
+      "Log SQL mostra criação da tabela ao habilitar spring.jpa.show-sql=true.",
+      "Construtor sem argumentos está disponível ao JPA."
+    ],
+    "review": "A entidade representa persistência. O DTO representa dados enviados pela API.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 11,
+    "title": "Crie o repositório",
+    "topic": "JPA",
+    "goal": "Defina TarefaRepository e substitua o mapa na busca por ID.",
+    "start": "// Crie uma interface que estende JpaRepository<Tarefa, Long>.\n// Injete-a no construtor de TarefaService.",
+    "solution": "package com.pedro.tarefas.repository;\nimport com.pedro.tarefas.entity.Tarefa;\nimport org.springframework.data.jpa.repository.JpaRepository;\n\npublic interface TarefaRepository extends JpaRepository<Tarefa,Long> {}\n\n// TarefaService: substitua o campo Map e o construtor antigo.\nprivate final TarefaRepository repository;\npublic TarefaService(TarefaRepository repository) { this.repository=repository; }\npublic Optional<TarefaResponse> buscarPorId(Long id) {\n    return repository.findById(id).map(t ->\n        new TarefaResponse(t.getId(),t.getTitulo(),t.isConcluida()));\n}",
+    "checks": [
+      "mvn compile passa com os imports do repositório e Optional no serviço.",
+      "GET de ID ausente retorna 404.",
+      "Busca retorna Optional e converte entidade em DTO."
+    ],
+    "review": "Spring fornece a implementação do repositório. Migre os demais métodos do mapa nos passos seguintes antes de executar o controller completo.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 12,
+    "title": "Persista o cadastro",
+    "topic": "JPA",
+    "goal": "Migre criar() para repository.save e use o ID gerado pelo banco.",
+    "start": "// Substitua criar(String titulo) no serviço JPA.\n// Preserve a validação manual até a etapa Jakarta Validation.",
+    "solution": "public TarefaResponse criar(String titulo) {\n    // Reutiliza a normalização já construída.\n    var dados = new TarefaResponse(null,titulo,false);\n    var entidade = repository.save(new Tarefa(dados.titulo()));\n    return new TarefaResponse(entidade.getId(),entidade.getTitulo(),entidade.isConcluida());\n}",
+    "checks": [
+      "POST retorna 201 com ID atribuído.",
+      "GET no Location retorna a tarefa persistida.",
+      "Título inválido impede save."
+    ],
+    "review": "save devolve a entidade persistida. A geração do ID agora pertence ao banco.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 13,
+    "title": "Consulte por conclusão",
+    "topic": "JPA",
+    "goal": "Migre listar() e implemente uma consulta derivada ordenada por ID.",
+    "start": "// Acrescente findByConcluidaOrderByIdAsc(boolean concluida) ao repository.",
+    "solution": "// Repository; imports List e Tarefa.\nList<Tarefa> findByConcluidaOrderByIdAsc(boolean concluida);\n\n// Serviço; imports List, Sort e Tarefa.\npublic List<TarefaResponse> listar(Boolean concluida) {\n    List<Tarefa> resultado = concluida == null\n        ? repository.findAll(Sort.by(\"id\").ascending())\n        : repository.findByConcluidaOrderByIdAsc(concluida);\n    return resultado.stream().map(t ->\n        new TarefaResponse(t.getId(),t.getTitulo(),t.isConcluida())).toList();\n}",
+    "checks": [
+      "GET /tarefas retorna ordenação por ID.",
+      "Filtro true/false seleciona corretamente.",
+      "Banco vazio retorna []."
+    ],
+    "review": "O nome do método expressa a consulta. Filtrar no banco evita carregar todas as linhas para depois filtrar em Java.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 14,
+    "title": "Atualize em transação",
+    "topic": "JPA",
+    "goal": "Migre atualizar() usando entidade gerenciada e @Transactional.",
+    "start": "// Dentro do serviço JPA:\n// Localize, atualize os campos e converta o resultado para DTO.",
+    "solution": "import org.springframework.transaction.annotation.Transactional;\n\n@Transactional\npublic Optional<TarefaResponse> atualizar(Long id, String titulo, boolean concluida) {\n    return repository.findById(id).map(t -> {\n        var dados = new TarefaResponse(id,titulo,concluida);\n        t.atualizar(dados.titulo(),dados.concluida());\n        // Dirty checking persiste a mudança ao concluir a transação.\n        return new TarefaResponse(t.getId(),t.getTitulo(),t.isConcluida());\n    });\n}",
+    "checks": [
+      "PUT altera e GET confirma.",
+      "ID ausente retorna Optional.empty e HTTP 404.",
+      "Entrada inválida provoca rollback."
+    ],
+    "review": "A transação mantém a unidade de trabalho. Dirty checking observa alterações em entidades gerenciadas.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 15,
+    "title": "Finalize a migração JPA",
+    "topic": "JPA",
+    "goal": "Migre excluir() e confira o fluxo completo POST, GET, PUT e DELETE.",
+    "start": "// Implemente excluir com findById e delete dentro da transação.",
+    "solution": "@Transactional\npublic boolean excluir(Long id) {\n    var tarefa = repository.findById(id);\n    if (tarefa.isEmpty()) return false;\n    repository.delete(tarefa.get());\n    return true;\n}",
+    "checks": [
+      "POST e GET funcionam usando o banco.",
+      "PUT persiste alterações.",
+      "DELETE retorna 204 e GET seguinte retorna 404."
+    ],
+    "review": "No H2 em memória os dados se perdem ao reiniciar. Esta transação não promete isolamento entre requisições concorrentes de exclusão.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 16,
+    "title": "Valide o JSON de entrada",
+    "topic": "Validação",
+    "goal": "Adicione Jakarta Bean Validation ao DTO de criação e @Valid ao POST.",
+    "start": "// pom: adicione spring-boot-starter-validation.\n// Anote o título com @NotBlank e @Size(max=100).",
+    "solution": "package com.pedro.tarefas.dto;\nimport jakarta.validation.constraints.NotBlank;\nimport jakarta.validation.constraints.Size;\n\npublic record CriarTarefaRequest(\n    @NotBlank(message=\"Título obrigatório\")\n    @Size(max=100, message=\"Máximo de 100 caracteres\") String titulo) {\n    public CriarTarefaRequest {\n        if (titulo != null) titulo=titulo.strip();\n    }\n}\n\n// Controller; import jakarta.validation.Valid\n// Acrescente @Valid antes de @RequestBody no parâmetro do POST.",
+    "checks": [
+      "POST com título vazio ou null retorna 400.",
+      "101 caracteres retorna 400.",
+      "100 caracteres após strip são aceitos."
+    ],
+    "review": "@Valid aciona a validação do DTO. Normalizar no construtor ocorre antes das constraints serem verificadas.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 17,
+    "title": "Explique falhas de validação",
+    "topic": "Validação",
+    "goal": "Padronize falhas de entrada com ProblemDetail no controller advice.",
+    "start": "// Crie exception/ApiExceptionHandler.java.\n// Trate MethodArgumentNotValidException com status 400.",
+    "solution": "package com.pedro.tarefas.exception;\nimport org.springframework.http.*;\nimport org.springframework.web.bind.MethodArgumentNotValidException;\nimport org.springframework.web.bind.annotation.*;\n\n@RestControllerAdvice\npublic class ApiExceptionHandler {\n    @ExceptionHandler(MethodArgumentNotValidException.class)\n    public ProblemDetail validar(MethodArgumentNotValidException ex) {\n        var problema=ProblemDetail.forStatusAndDetail(\n            HttpStatus.BAD_REQUEST,\"Verifique os campos enviados\");\n        problema.setTitle(\"Dados inválidos\");\n        problema.setProperty(\"erros\",ex.getBindingResult().getFieldErrors()\n            .stream().map(e -> e.getField()+\": \"+e.getDefaultMessage()).toList());\n        return problema;\n    }\n}",
+    "checks": [
+      "Título vazio retorna 400.",
+      "Resposta possui title, status, detail e erros.",
+      "Resposta informa o campo titulo."
+    ],
+    "review": "@RestControllerAdvice centraliza o formato dos erros da API.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 18,
+    "title": "Trate regras de negócio",
+    "topic": "Validação",
+    "goal": "Adicione ao advice um handler para IllegalArgumentException das regras atuais.",
+    "start": "// Dentro de ApiExceptionHandler, adicione um método anotado.",
+    "solution": "@ExceptionHandler(IllegalArgumentException.class)\npublic ProblemDetail regra(IllegalArgumentException ex) {\n    // As mensagens atuais são controladas pela própria aplicação.\n    return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,ex.getMessage());\n}",
+    "checks": [
+      "Regra manual do título resulta em 400.",
+      "O formato inclui status e detail.",
+      "Entrada válida continua retornando 201."
+    ],
+    "review": "A exceção interrompe o fluxo. Mapeie exceções específicas conforme as regras de negócio crescerem.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 19,
+    "title": "Valide também a atualização",
+    "topic": "Validação",
+    "goal": "Aplique as constraints ao DTO de PUT e recuse JSON malformado com uma resposta clara.",
+    "start": "// AtualizarTarefaRequest: @NotBlank, @Size e normalização.\n// Controller PUT: @Valid.\n// Advice: trate HttpMessageNotReadableException.",
+    "solution": "// Repita as constraints de CriarTarefaRequest no titulo de AtualizarTarefaRequest.\n// Inclua o construtor compacto com strip() e @Valid no PUT.\n\n// Advice; import org.springframework.http.converter.HttpMessageNotReadableException\n@ExceptionHandler(HttpMessageNotReadableException.class)\npublic ProblemDetail jsonInvalido(HttpMessageNotReadableException ex) {\n    return ProblemDetail.forStatusAndDetail(\n        HttpStatus.BAD_REQUEST,\"Envie um JSON válido com os tipos esperados\");\n}",
+    "checks": [
+      "PUT com título em branco retorna 400.",
+      "POST com JSON quebrado retorna 400 com detail.",
+      "Requisições válidas continuam funcionando."
+    ],
+    "review": "Falha de leitura do JSON e falha de validação de campos são etapas distintas.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 20,
+    "title": "Seu primeiro teste unitário",
+    "topic": "Testes",
+    "goal": "Teste concluir() sem iniciar o Spring. Adicione spring-boot-starter-test no escopo test.",
+    "start": "// src/test/java/com/pedro/tarefas/TarefaResponseTest.java\n// Escreva um @Test que verifica original e retorno.",
+    "solution": "package com.pedro.tarefas;\nimport com.pedro.tarefas.dto.TarefaResponse;\nimport org.junit.jupiter.api.Test;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass TarefaResponseTest {\n    @Test void deveConcluirSemAlterarOriginal() {\n        var original=new TarefaResponse(1L,\"Java\",false);\n        var resultado=original.concluir();\n        assertFalse(original.concluida());\n        assertTrue(resultado.concluida());\n        assertEquals(original.id(),resultado.id());\n        assertEquals(original.titulo(),resultado.titulo());\n    }\n}",
+    "checks": [
+      "mvn test executa o teste.",
+      "Remover o true de concluir faz o teste falhar.",
+      "O teste dispensa contexto Spring."
+    ],
+    "review": "Arrange, Act e Assert ajudam a deixar preparação, execução e verificação legíveis.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 21,
+    "title": "Cubra os limites do título",
+    "topic": "Testes",
+    "goal": "Teste título nulo, vazio, espaços e fronteiras 100/101 no record.",
+    "start": "// Na classe TarefaResponseTest, adicione assertThrows e casos de fronteira.",
+    "solution": "@Test void deveRejeitarTitulosInvalidos() {\n    for (String titulo : new String[]{null,\"\",\"   \",\"a\".repeat(101)}) {\n        assertThrows(IllegalArgumentException.class,\n            () -> new TarefaResponse(1L,titulo,false));\n    }\n}\n@Test void deveAceitarLimiteDepoisDaLimpeza() {\n    var tarefa=new TarefaResponse(1L,\"  \"+\"a\".repeat(100)+\"  \",false);\n    assertEquals(100,tarefa.titulo().length());\n}",
+    "checks": [
+      "mvn test passa com todos os casos.",
+      "Trocar > por >= na regra faz o teste de 100 falhar.",
+      "null provoca a exceção esperada."
+    ],
+    "review": "Casos de fronteira detectam erros que um exemplo comum não revela.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 22,
+    "title": "Isole o serviço com Mockito",
+    "topic": "Testes",
+    "goal": "Teste a criação JPA com o repositório simulado.",
+    "start": "// Crie TarefaServiceTest com @ExtendWith(MockitoExtension.class).\n// Simule save retornando uma entidade com ID 7.",
+    "solution": "package com.pedro.tarefas;\nimport com.pedro.tarefas.entity.Tarefa;\nimport com.pedro.tarefas.repository.TarefaRepository;\nimport com.pedro.tarefas.service.TarefaService;\nimport org.junit.jupiter.api.Test;\nimport static org.mockito.Mockito.*;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass TarefaServiceTest {\n    @Test void deveCriarUsandoRepositorio() {\n        var repository=mock(TarefaRepository.class);\n        var persistida=mock(Tarefa.class);\n        when(persistida.getId()).thenReturn(7L);\n        when(persistida.getTitulo()).thenReturn(\"Java\");\n        when(repository.save(any(Tarefa.class))).thenReturn(persistida);\n        var resultado=new TarefaService(repository).criar(\" Java \");\n        assertEquals(7L,resultado.id());\n        assertEquals(\"Java\",resultado.titulo());\n        verify(repository).save(any(Tarefa.class));\n    }\n}",
+    "checks": [
+      "mvn test passa.",
+      "ID e título da entidade persistida aparecem no DTO.",
+      "save é chamado uma vez."
+    ],
+    "review": "Mocks isolam o colaborador. Reserve testes com banco para verificar o mapeamento real.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 23,
+    "title": "Teste HTTP com MockMvc",
+    "topic": "Testes",
+    "goal": "Verifique POST e GET usando contexto Spring e H2.",
+    "start": "// Crie ApiTest com @SpringBootTest e @AutoConfigureMockMvc.\n// Injete MockMvc e teste o POST.",
+    "solution": "package com.pedro.tarefas;\nimport org.junit.jupiter.api.Test;\nimport org.springframework.beans.factory.annotation.Autowired;\nimport org.springframework.boot.test.context.SpringBootTest;\nimport org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;\nimport org.springframework.test.web.servlet.MockMvc;\nimport static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;\n\n@SpringBootTest\n@AutoConfigureMockMvc\nclass ApiTest {\n    @Autowired MockMvc mvc;\n    @Test void deveCriar() throws Exception {\n        mvc.perform(post(\"/tarefas\").contentType(\"application/json\")\n            .content(\"{\\\"titulo\\\":\\\"Java\\\"}\"))\n            .andExpect(status().isCreated())\n            .andExpect(header().exists(\"Location\"))\n            .andExpect(jsonPath(\"$.titulo\").value(\"Java\"));\n    }\n}",
+    "checks": [
+      "mvn test passa usando H2 no ambiente de teste.",
+      "Título é verificado via JSONPath.",
+      "Location está presente."
+    ],
+    "review": "MockMvc exercita o pipeline MVC sem abrir uma porta HTTP externa.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 24,
+    "title": "Teste a persistência",
+    "topic": "Testes",
+    "goal": "Verifique a consulta por conclusão com @DataJpaTest.",
+    "start": "// Adicione um teste de repository com duas tarefas de estados distintos.",
+    "solution": "package com.pedro.tarefas;\nimport com.pedro.tarefas.entity.Tarefa;\nimport com.pedro.tarefas.repository.TarefaRepository;\nimport org.junit.jupiter.api.Test;\nimport org.springframework.beans.factory.annotation.Autowired;\nimport org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;\nimport static org.junit.jupiter.api.Assertions.*;\n\n@DataJpaTest\nclass TarefaRepositoryTest {\n    @Autowired TarefaRepository repository;\n    @Test void deveFiltrarConcluidas() {\n        repository.save(new Tarefa(\"Pendente\"));\n        var feita=new Tarefa(\"Feita\");\n        feita.atualizar(\"Feita\",true);\n        repository.saveAndFlush(feita);\n        var resultado=repository.findByConcluidaOrderByIdAsc(true);\n        assertEquals(1,resultado.size());\n        assertEquals(\"Feita\",resultado.getFirst().getTitulo());\n    }\n}",
+    "checks": [
+      "mvn test passa.",
+      "Consulta retorna apenas a tarefa concluída.",
+      "Teste usa repository real."
+    ],
+    "review": "@DataJpaTest concentra o contexto na persistência e reverte a transação de cada teste.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 25,
+    "title": "Teste falhas HTTP",
+    "topic": "Testes",
+    "goal": "Acrescente casos para recurso ausente e título inválido ao ApiTest.",
+    "start": "// Em ApiTest, teste GET de ID ausente e POST de título vazio.",
+    "solution": "@Test void deveRetornar404() throws Exception {\n    mvc.perform(get(\"/tarefas/999999\"))\n        .andExpect(status().isNotFound());\n}\n@Test void deveRejeitarTituloVazio() throws Exception {\n    mvc.perform(post(\"/tarefas\").contentType(\"application/json\")\n        .content(\"{\\\"titulo\\\":\\\"\\\"}\"))\n        .andExpect(status().isBadRequest())\n        .andExpect(jsonPath(\"$.status\").value(400));\n}",
+    "checks": [
+      "mvn test passa.",
+      "GET ausente retorna 404.",
+      "POST inválido devolve ProblemDetail com status 400."
+    ],
+    "review": "Teste o contrato visível ao cliente: status, cabeçalhos e propriedades necessárias.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 26,
+    "title": "Proteja os endpoints",
+    "topic": "Spring Security",
+    "goal": "Adicione spring-boot-starter-security e exija autenticação HTTP Basic.",
+    "start": "// Crie config/SecurityConfig.java.\n// Permita GET /tarefas/exemplo e autentique as demais rotas.",
+    "solution": "package com.pedro.tarefas.config;\nimport org.springframework.context.annotation.*;\nimport org.springframework.security.config.Customizer;\nimport org.springframework.security.config.annotation.web.builders.HttpSecurity;\nimport org.springframework.security.web.SecurityFilterChain;\n\n@Configuration\npublic class SecurityConfig {\n    @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {\n        return http.authorizeHttpRequests(a -> a\n            .requestMatchers(org.springframework.http.HttpMethod.GET,\"/tarefas/exemplo\").permitAll()\n            .anyRequest().authenticated())\n            .httpBasic(Customizer.withDefaults()).build();\n    }\n}",
+    "checks": [
+      "GET /tarefas/exemplo sem credenciais retorna 200.",
+      "GET /tarefas sem credenciais retorna 401.",
+      "GET com user e senha temporária do log retorna 200."
+    ],
+    "review": "Autenticação identifica quem chama. A configuração mantém CSRF ativo para operações de escrita.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 27,
+    "title": "Cadastre usuários de estudo",
+    "topic": "Spring Security",
+    "goal": "Defina PasswordEncoder e usuários em memória com papéis USER e ADMIN.",
+    "start": "// Em SecurityConfig, adicione dois @Bean: PasswordEncoder e UserDetailsService.",
+    "solution": "import org.springframework.security.crypto.password.*;\nimport org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;\nimport org.springframework.security.core.userdetails.*;\nimport org.springframework.security.provisioning.InMemoryUserDetailsManager;\n\n@Bean PasswordEncoder encoder() { return new BCryptPasswordEncoder(); }\n@Bean UserDetailsService users(PasswordEncoder encoder) {\n    // Credenciais locais de estudo.\n    var aluno=User.withUsername(\"aluno\").password(encoder.encode(\"Estudo123!\"))\n        .roles(\"USER\").build();\n    var admin=User.withUsername(\"admin\").password(encoder.encode(\"Admin123!\"))\n        .roles(\"ADMIN\").build();\n    return new InMemoryUserDetailsManager(aluno,admin);\n}",
+    "checks": [
+      "curl.exe -u aluno:Estudo123! http://localhost:8080/tarefas retorna 200.",
+      "Senha errada retorna 401.",
+      "A senha é codificada antes de entrar no gerenciador."
+    ],
+    "review": "PasswordEncoder compara senhas com hashes. As credenciais deste passo servem ao ambiente local de aprendizado.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 28,
+    "title": "Autorize por papel",
+    "topic": "Spring Security",
+    "goal": "Restrinja DELETE ao papel ADMIN preservando acesso autenticado às demais rotas.",
+    "start": "// Adicione matcher DELETE antes de anyRequest().\n// Use HttpMethod.DELETE e hasRole(\"ADMIN\").",
+    "solution": "import org.springframework.http.HttpMethod;\n\n// Dentro da cadeia existente:\n.authorizeHttpRequests(a -> a\n    .requestMatchers(HttpMethod.GET,\"/tarefas/exemplo\").permitAll()\n    .requestMatchers(HttpMethod.DELETE,\"/tarefas/**\").hasRole(\"ADMIN\")\n    .anyRequest().authenticated())\n// Preserve httpBasic e CSRF da cadeia anterior.",
+    "checks": [
+      "GET autenticado com aluno continua permitido.",
+      "Teste DELETE como USER com csrf() retorna 403.",
+      "Teste DELETE como ADMIN com csrf() em ID existente retorna 204."
+    ],
+    "review": "As regras são avaliadas em ordem. hasRole(\"ADMIN\") verifica a autoridade ROLE_ADMIN.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 29,
+    "title": "Teste a autorização",
+    "topic": "Spring Security",
+    "goal": "Adicione spring-security-test em test e cubra USER, ADMIN e acesso anônimo.",
+    "start": "// Em ApiTest, use @WithMockUser e csrf().\n// Ajuste os testes POST anteriores para usuário autenticado e csrf().",
+    "solution": "import org.springframework.security.test.context.support.WithMockUser;\nimport static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;\n\n@Test @WithMockUser(roles=\"USER\")\nvoid usuarioNaoPodeExcluir() throws Exception {\n    mvc.perform(delete(\"/tarefas/999999\").with(csrf()))\n        .andExpect(status().isForbidden());\n}\n@Test @WithMockUser(roles=\"ADMIN\")\nvoid adminAlcancaController() throws Exception {\n    // ID ausente: 404 comprova que passou pela autorização.\n    mvc.perform(delete(\"/tarefas/999999\").with(csrf()))\n        .andExpect(status().isNotFound());\n}",
+    "checks": [
+      "mvn test passa após atualizar testes de escrita com csrf e usuário.",
+      "USER recebe 403 e ADMIN alcança o controller.",
+      "Teste anônimo de GET /tarefas recebe 401."
+    ],
+    "review": "@WithMockUser configura a identidade do teste. Isso não testa a autenticação por senha real.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 30,
+    "title": "Entenda a proteção CSRF",
+    "topic": "Spring Security",
+    "goal": "Compare POST autenticado com e sem token CSRF usando MockMvc.",
+    "start": "// Escreva dois testes POST com @WithMockUser.\n// Em apenas um deles, use .with(csrf()).",
+    "solution": "@Test @WithMockUser\nvoid semCsrfDeveFalhar() throws Exception {\n    mvc.perform(post(\"/tarefas\").contentType(\"application/json\")\n        .content(\"{\\\"titulo\\\":\\\"Java\\\"}\"))\n        .andExpect(status().isForbidden());\n}\n@Test @WithMockUser\nvoid comCsrfPodeCriar() throws Exception {\n    mvc.perform(post(\"/tarefas\").with(csrf()).contentType(\"application/json\")\n        .content(\"{\\\"titulo\\\":\\\"Java\\\"}\"))\n        .andExpect(status().isCreated());\n}",
+    "checks": [
+      "Mesmo usuário recebe 403 sem csrf().",
+      "Recebe 201 com csrf() e JSON válido.",
+      "A configuração continua com a proteção ativa."
+    ],
+    "review": "Credenciais enviadas automaticamente pelo navegador exigem considerar CSRF. HTTP Basic por si só não elimina esse risco.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  },
+  {
+    "id": 31,
+    "title": "Feche o contrato de segurança",
+    "topic": "Spring Security",
+    "goal": "Teste login Basic real e diferencie 401, 403 e 404 no contrato.",
+    "start": "// Use httpBasic() em um teste e credenciais inválidas em outro.\n// Complete a matriz de acesso da API.",
+    "solution": "import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;\n\n@Test void senhaCorretaPermiteConsultar() throws Exception {\n    mvc.perform(get(\"/tarefas\").with(httpBasic(\"aluno\",\"Estudo123!\")))\n        .andExpect(status().isOk());\n}\n@Test void senhaErradaRetorna401() throws Exception {\n    mvc.perform(get(\"/tarefas\").with(httpBasic(\"aluno\",\"errada\")))\n        .andExpect(status().isUnauthorized());\n}",
+    "checks": [
+      "Credenciais corretas retornam 200.",
+      "Credenciais inválidas retornam 401.",
+      "USER em DELETE com token válido retorna 403 e ADMIN em ID ausente retorna 404."
+    ],
+    "review": "401 solicita autenticação válida. 403 indica acesso negado. 404 indica recurso ausente após o acesso ser permitido.",
+    "tips": [
+      "Leia a assinatura e identifique os tipos de entrada e saída.",
+      "Implemente primeiro o caminho de sucesso e depois o de ausência ou erro.",
+      "Confira o exemplo de verificação antes de abrir a solução."
+    ],
+    "python": ""
+  }
+]
